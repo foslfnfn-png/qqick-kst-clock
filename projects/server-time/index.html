@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>서버시간 - 정확한 현재 시간 확인</title>
+    <meta name="description" content="현재 정확한 서버 시간을 실시간으로 확인하세요. 한국 표준시(KST) 기준, 밀리초 단위까지 표시됩니다.">
+    <meta name="keywords" content="서버시간, 현재시간, 정확한시간, KST, 한국시간, 수강신청, 타임서버">
+    <meta property="og:title" content="서버시간 - 정확한 현재 시간">
+    <meta property="og:description" content="현재 정확한 서버 시간을 실시간으로 확인하세요.">
+    <meta property="og:type" content="website">
+    <link rel="canonical" href="">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .ad-top {
+            width: 100%;
+            max-width: 728px;
+            min-height: 90px;
+            background: #252540;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px auto;
+            color: #666;
+            font-size: 12px;
+        }
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            width: 100%;
+            max-width: 600px;
+        }
+        .date {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        .time {
+            font-size: 4rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+        .ms {
+            font-size: 2rem;
+            color: #00d4ff;
+            font-weight: 400;
+        }
+        .timezone {
+            margin-top: 15px;
+            font-size: 1rem;
+            color: #888;
+        }
+        .sync-status {
+            margin-top: 20px;
+            font-size: 0.85rem;
+            color: #4a4;
+        }
+        .sync-status.error { color: #a44; }
+        .info {
+            margin-top: 40px;
+            padding: 20px;
+            background: #252540;
+            border-radius: 10px;
+            width: 100%;
+            text-align: center;
+        }
+        .info h2 {
+            font-size: 1rem;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        .info p {
+            font-size: 0.9rem;
+            color: #777;
+            line-height: 1.6;
+        }
+        .ad-middle {
+            width: 100%;
+            max-width: 336px;
+            min-height: 280px;
+            background: #252540;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 30px auto;
+            color: #666;
+            font-size: 12px;
+        }
+        footer {
+            padding: 20px;
+            text-align: center;
+            color: #555;
+            font-size: 0.8rem;
+        }
+        @media (max-width: 480px) {
+            .time { font-size: 2.8rem; }
+            .ms { font-size: 1.5rem; }
+            .ad-top { min-height: 50px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- AD: 상단 배너 (728x90 데스크탑 / 320x50 모바일) -->
+    <div class="ad-top">광고 영역</div>
+
+    <main>
+        <div class="date" id="date">----년 --월 --일 (---)</div>
+        <div class="time">
+            <span id="time">--:--:--</span><span class="ms" id="ms">.---</span>
+        </div>
+        <div class="timezone">한국 표준시 (KST, UTC+9)</div>
+        <div class="sync-status" id="sync">서버 동기화 중...</div>
+
+        <!-- AD: 중간 배너 (336x280 권장) -->
+        <div class="ad-middle">광고 영역</div>
+
+        <div class="info">
+            <h2>서버시간이란?</h2>
+            <p>서버시간은 인터넷 타임서버와 동기화된 정확한 시간입니다. 
+               수강신청, 티켓팅 등 정확한 시간이 필요할 때 사용하세요.</p>
+        </div>
+    </main>
+
+    <footer>
+        &copy; 2024 서버시간 | 정확한 시간 서비스
+    </footer>
+
+    <script>
+        const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+        let serverOffset = 0;
+        let synced = false;
+
+        async function syncTime() {
+            try {
+                const t1 = Date.now();
+                const res = await fetch('https://worldtimeapi.org/api/timezone/Asia/Seoul');
+                const t2 = Date.now();
+                const data = await res.json();
+                
+                const serverTime = new Date(data.datetime).getTime();
+                const latency = (t2 - t1) / 2;
+                serverOffset = serverTime - t2 + latency;
+                
+                synced = true;
+                document.getElementById('sync').textContent = '✓ 서버 동기화 완료';
+                document.getElementById('sync').className = 'sync-status';
+            } catch (e) {
+                document.getElementById('sync').textContent = '⚠ 로컬 시간 사용 중';
+                document.getElementById('sync').className = 'sync-status error';
+            }
+        }
+
+        function updateTime() {
+            const now = new Date(Date.now() + serverOffset);
+            
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const dayName = dayNames[now.getDay()];
+            
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const ms = String(now.getMilliseconds()).padStart(3, '0');
+
+            document.getElementById('date').textContent = `${year}년 ${month}월 ${day}일 (${dayName})`;
+            document.getElementById('time').textContent = `${hours}:${minutes}:${seconds}`;
+            document.getElementById('ms').textContent = `.${ms}`;
+        }
+
+        syncTime();
+        setInterval(syncTime, 60000); // 1분마다 재동기화
+        setInterval(updateTime, 10); // 10ms마다 업데이트
+        updateTime();
+    </script>
+</body>
+</html>
